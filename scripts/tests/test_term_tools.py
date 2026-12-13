@@ -222,3 +222,41 @@ def test_term_read_main_fails_on_missing_terms(monkeypatch):
 
     with pytest.raises(SystemExit):
         tr.main()
+
+
+def test_term_read_main_counts_original_term_when_key_missing(monkeypatch):
+    args = argparse.Namespace(
+        root=None,
+        glossary=Path("glossary.json"),
+        schema=Path("glossary.schema.json"),
+        json=False,
+        reindex=False,
+        unknown_min_frequency=3,
+        unknown_limit=20,
+        fail_on_forbidden=False,
+        fail_on_missing=True,
+        no_schema_validate=True,
+    )
+    searched: list[str] = []
+
+    def fake_batch(_corpus, terms):
+        searched.extend(terms)
+        return {"Hot Blood": (0, {}), "Hot Blooded": (2, {"docs/a.md": 2})}
+
+    monkeypatch.setattr(tr, "parse_args", lambda: args)
+    monkeypatch.setattr(tr, "resolve_root", lambda _root: tr.PROJECT_ROOT)
+    monkeypatch.setattr(
+        tr,
+        "load_glossary",
+        lambda _path: {
+            "_meta": {},
+            "Hot Blood": {"status": "approved", "is_term": True, "original_term": "Hot Blooded"},
+        },
+    )
+    monkeypatch.setattr(tr, "load_or_build_index", lambda _root, force: ({}, "fp"))
+    monkeypatch.setattr(tr, "count_terms_batch", fake_batch)
+    monkeypatch.setattr(tr, "extract_candidates", lambda _corpus, min_frequency: [])
+
+    tr.main()
+
+    assert "Hot Blooded" in searched

@@ -108,3 +108,23 @@ def test_normalized_tokens_strips_markdown_table_pipes_from_edges(monkeypatch):
     assert "bolia" in norms
     assert "naus" in norms
     assert not any(norm.startswith("|") or norm.endswith("|") for norm in norms)
+
+
+@pytest.mark.parametrize(
+    "content, term",
+    [
+        ("## Resting die", "resting die"),
+        ("**Resting die**: roll it", "resting die"),
+        ("## Upsides", "Upside"),
+    ],
+)
+def test_term_found_when_context_dependent_lemma_misses(content, term):
+    # spaCy lemmatizes "resting die" alone as "rest die" but keeps "resting"
+    # in headings, so the surface-form fallback must catch it.
+    if not tl.SPACY_AVAILABLE:
+        pytest.skip("spaCy not available")
+
+    assert len(tl.find_term_spans(content, term)) == 1
+    total, files = tl.count_terms_batch({"docs/a.md": content}, [term])[term]
+    assert total == 1
+    assert files == {"docs/a.md": 1}
