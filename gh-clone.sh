@@ -11,4 +11,4 @@ if [ "$2" = "--public" ]; then
   VISIBILITY="--public"
 fi
 
-gh repo create "$1" --template wayne930242/game-doc-template $VISIBILITY --clone
+gh repo create "$1" --template dugonpot/game-doc-template $VISIBILITY --clone
